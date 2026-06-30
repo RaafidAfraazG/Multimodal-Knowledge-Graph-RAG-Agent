@@ -1,102 +1,280 @@
-# Multimodal-GraphRAG
+# Multimodal Knowledge Graph RAG Agent
 
-Multimodal-GraphRAG is an video analysis and retrieval system that combines the utilities VLM, Graph Databases and Vector Databases. It provides a person-grounded, context-aware way to index and query long video content by transforming visual and auditory information into a structured knowledge graph with graph reconstruction machinesim.
+A **Multimodal Retrieval-Augmented Generation (RAG)** system that combines **Vision-Language Models (VLMs)**, **Knowledge Graphs**, and **Vector Databases** to enable intelligent querying of long-form video content. The platform transforms video and subtitle information into a structured knowledge graph while leveraging semantic search to provide accurate, context-aware responses.
 
-## Installation & Setup
+---
 
-### Prerequisites
+# Overview
 
-- Python 3.12
-- Docker & Docker Compose
-- FFmpeg
+Traditional video retrieval systems rely only on semantic embeddings, which often miss relationships between entities, events, and characters.
 
-### Python Packages
+This project introduces a **Hybrid Graph RAG architecture** that combines:
 
-We use `uv` for lightning-fast dependency management, but you can also use `pip`.
+* Vision-Language Models (VLMs)
+* Neo4j Knowledge Graph
+* Qdrant Vector Database
+* LangChain Agents
+* Large Language Models (LLMs)
+
+The result is a retrieval system capable of understanding both **semantic similarity** and **structured relationships**, producing more accurate and explainable responses.
+
+---
+
+# Key Features
+
+* Multimodal Retrieval-Augmented Generation (RAG)
+* Video Understanding using Vision-Language Models
+* Knowledge Graph Construction using Neo4j
+* Semantic Vector Search using Qdrant
+* Hybrid Graph + Vector Retrieval
+* Automatic Video Chunking
+* Subtitle Alignment
+* Person-Grounded Video Captioning
+* Context-Aware Question Answering
+* Knowledge Graph Reconstruction (Self-Learning)
+* Docker-Based Deployment
+
+---
+
+# Technology Stack
+
+## Programming
+
+* Python
+
+## AI & LLM
+
+* LangChain
+* Vision-Language Models (Qwen VL)
+* Gemini
+* Groq APIs
+
+## Knowledge Graph
+
+* Neo4j
+
+## Vector Database
+
+* Qdrant
+* FAISS
+
+## Cloud & Deployment
+
+* Docker
+* Docker Compose
+
+## Multimedia
+
+* FFmpeg
+
+---
+
+# Problem Statement
+
+Searching information inside long videos is difficult because traditional retrieval systems only rely on semantic similarity and fail to understand relationships between people, events, and objects.
+
+This project solves the problem by converting unstructured video content into a structured knowledge graph while maintaining semantic embeddings for hybrid retrieval.
+
+---
+
+# System Architecture
+
+```text
+                     Video Input
+                          │
+                          ▼
+                Video Preprocessing
+        (FFmpeg + Subtitle Alignment)
+                          │
+                          ▼
+              Vision-Language Model
+          (Scene & Character Captioning)
+                          │
+          ┌───────────────┴───────────────┐
+          ▼                               ▼
+ Knowledge Graph                    Vector Embeddings
+     (Neo4j)                           (Qdrant)
+          │                               │
+          └───────────────┬───────────────┘
+                          ▼
+              Hybrid Retrieval Engine
+          (Graph + Semantic Search)
+                          │
+                          ▼
+                 Large Language Model
+                          │
+                          ▼
+                 Context-Aware Answer
+```
+
+---
+
+# Workflow
+
+## 1. Video Preprocessing
+
+The system first processes raw videos.
+
+Tasks include:
+
+* Splitting long videos into 1-minute clips
+* Subtitle alignment
+* Metadata extraction
+* Timestamp synchronization
+
+FFmpeg is used to efficiently split videos without re-encoding.
+
+---
+
+## 2. Vision-Language Captioning
+
+Each video chunk is analyzed using a Vision-Language Model.
+
+The generated captions include:
+
+* Scene description
+* Characters present
+* Objects
+* Actions
+* Contextual dialogue
+
+The system supports **person-grounded captioning**, where reference images are used to identify known characters consistently across video segments.
+
+---
+
+## 3. Knowledge Graph Construction
+
+The generated captions are converted into structured graph data.
+
+LangChain's **LLMGraphTransformer** extracts:
+
+* Entities
+* Relationships
+* Events
+
+These are stored in **Neo4j**, enabling efficient relationship-based retrieval.
+
+Example:
+
+```text
+John
+ │
+ │ speaks_to
+ ▼
+Alice
+
+Alice
+ │
+ │ enters
+ ▼
+Room 2
+```
+
+---
+
+## 4. Vector Indexing
+
+Each caption is converted into embeddings and stored in **Qdrant**.
+
+Vector search enables semantic retrieval for queries that cannot be answered directly from the graph.
+
+---
+
+## 5. Hybrid Retrieval
+
+The retrieval pipeline combines graph reasoning with semantic search.
+
+Workflow:
+
+1. User submits a natural language query.
+2. GraphCypherQAChain converts it into a Cypher query.
+3. Neo4j retrieves structured knowledge.
+4. If graph results are insufficient, the system performs semantic retrieval using Qdrant.
+5. Retrieved context is passed to the LLM to generate the final answer.
+
+---
+
+## 6. Knowledge Graph Reconstruction
+
+A unique feature of the system is its ability to continuously improve the knowledge graph.
+
+If information is retrieved through vector search but is missing from Neo4j:
+
+* New entities are extracted
+* Relationships are generated
+* Missing graph nodes are inserted
+
+This enables the graph to become more complete over time.
+
+---
+
+# Installation
+
+## Prerequisites
+
+* Python 3.12
+* Docker
+* Docker Compose
+* FFmpeg
+
+---
+
+## Install Dependencies
+
+Using **uv**
 
 ```bash
-# Using uv
 uv sync
 ```
 
-### Docker Services
+Or using pip
 
-The system relies on Neo4j for the Knowledge Graph and Qdrant for the Vector Database.
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+## Start Databases
 
 ```bash
 docker-compose up -d
 ```
 
-This will start:
+Services:
 
-- **Neo4j**: Accessible at `http://localhost:7474` (Bolt: `7687`)
-- **Qdrant**: Accessible at `http://localhost:6333`
+* Neo4j → http://localhost:7474
+* Bolt → 7687
+* Qdrant → http://localhost:6333
 
-### Environment Variables
+---
 
-Create a `.env` file based on `.env.example`.
+# API Workflow
 
-## Project Structure
+## Build Knowledge Graph
 
-```text
-Multimodal-GraphRAG/
-├── data/                       # Input and metadata storage
-│   ├── meta/                   # Character reference images for VLM grounding
-│   └── episodes_splitted/      # Processed video chunks and captions
-├── graph/                      # Hybrid Graph-Vector database logic
-│   ├── KnowledgeGraph.py       # Main system orchestration (Query & Indexing)
-│   ├── neo4j_client.py         # Neo4j Graph DB interface
-│   ├── qdrant_db.py            # Qdrant Vector DB interface
-│   └── prompts.py              # LLM prompts for summary and validation
-├── preprocessor/               # Video and content preparation
-│   ├── video_spilter.py        # FFmpeg splitting and subtitle alignment
-│   ├── qwen3_vllm_inference.py  # VLM grounded captioning logic
-│   └── helper.py               # Utilities (text chunking, time conversion)
-├── llm/                        # LLM Orchestration
-│   └── factory.py              # Multi-provider factory (Gemini, Groq, etc.)
-├── db_data/                    # Persistent storage for Docker containers
-├── index_data.py               # Entry script to build the Knowledge Graph
-└── query_knowlage_graph.py     # Entry script for hybrid queries
+```bash
+python index_data.py
 ```
 
-## System Architecture & Workflow
+---
 
-### 1. Video Preprocessing
+## Query Knowledge Graph
 
-![](docs/Multimodel-GraphRag-Page-1.drawio.png)
+```bash
+python query_knowledge_graph.py
+```
 
-- **Splitting Long Video**: Long videos are automatically split into 1-minute clips using `ffmpeg` for efficiency without re-encoding.
-- **Subtitle Alignment**: The system loads existing subtitle files (VTT/SRT) and aligns them with each video chunk.
-  - Note: If subtitles are missing, the system can use ASR models (like Whisper) as a fallback.
+# Future Enhancements
 
-### 2. VLM Grounded Captioning
+* Automatic Face Recognition & Clustering
+* Speaker Identification
+* Whisper-based Automatic Speech Recognition
+* Multi-Agent Retrieval Pipeline
+* Graph Visualization Dashboard
+* Distributed Processing for Large Video Collections
+* Real-Time Video Streaming Support
+M.Tech Integrated Software Engineering
+Vellore Institute of Technology (VIT)
 
-- **Person Grounding**:
-  - **Current Implementation**: The system maintains a reference list of the main characters provided in the data (located in `data/meta/`). These identities are fed to the Vision-Language Model along with the video to ground specific characters and ensure accurate, person-grounded captions.
-  - **Future System Goals (To-Do)**: A more general need to have face recognition and clustering module is planned to automatically identify and group unique individuals within any video. This will include:
-    1. **Face Detection & Clustering**: Automatically grouping faces into unique identities.
-    2. **Character Identification**: Assigning names/IDs to each unique face cluster.
-    3. **Dynamic Template Replacement**: Replacing generic character templates with real names in each video chunk (if agent can identify face with name using subtitles).
-- **Structured Captions**: For each 1-minute clip, the VLM generates a detailed caption covering scene setting, characters present, actions, objects, and dialogue context.
-
-### 3. Data Indexing and Graph Construction
-
-![](docs/Multimodel-GraphRag-Page-2.drawio.png)
-
-The system utilizes agents from LangChain to bridge the gap between natural language and graph databases:
-
-- **LLMGraphTransformer**: This agent acts as a text-to-graph. It processes the generated captions and summaries, extracting entities and relationships to convert them into a structured format compatible with **Cypher Query Language**. This enables the seamless feeding of unstructured video descriptions into the Neo4j graph database.
-- **Grouping & Summarization**: To reduce redundancy, every 5 chunks are grouped and summarized before being passed to the graph transformer.
-
-### 4. Hybrid Query-Aware Retrieval
-
-The retrieval process is done by a hybrid approach that combines semantic search with graph-based reasoning:
-
-![](docs/Multimodel-GraphRag-Page-3.drawio.png)
-
-- **GraphCypherQAChain**: This agent used for the retrieval phase. It takes a natural language user query and converts it into a valid **Cypher query**. This allows the system to retrieve precise information directly from the Neo4j knowledge graph based on the structured relationships indexed earlier.
-- **Hybrid Logic**:
-  1. **Graph First**: The query is first run against Neo4j using the `GraphCypherQAChain`.
-  2. **Vector Fallback**: If the graph result is insufficient, the system falls back to a vector search in **Qdrant** (using semantic embeddings).
-  3. **Graph Learning (Backfilling)**: If a valid answer is found via RAG/Vector search, the system extracts new knowledge and updates the Neo4j Graph, reconstructing missing information and improving the system over time.
-
+Interested in Artificial Intelligence, Generative AI, Knowledge Graphs, Computer Vision, and Production-Scale AI Systems.
